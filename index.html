@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mantenimiento — Lomy</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff; --surface: #ffffff; --surface2: #f7f2f3; --border: #ecdde0;
+    --ink: #241417; --muted: #8a7a7d; --accent: #C93243; --accent-dark: #B03040;
+    --green: #2d6a4f; --red: #C93243; --amber: #b8790f; --blue: #2a5da8; --purple: #6a4a9e;
+    --radius: 8px; --shadow: 0 1px 3px rgba(36,20,23,0.08), 0 4px 16px rgba(36,20,23,0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: 'Inter', sans-serif; font-size: 14px; min-height: 100vh; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .header {
+    background: #fff; border-bottom: 3px solid var(--accent); padding: 14px 20px;
+    display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 12px rgba(201,50,67,0.10);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .header-left h1 { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 800; text-transform: uppercase; letter-spacing: -0.2px; color: var(--accent); }
+  .header-left p { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+  .tabs {
+    background: var(--surface2); border-bottom: 1px solid var(--border); padding: 8px 20px;
+    display: flex; gap: 8px; position: sticky; top: 62px; z-index: 40; overflow-x: auto;
+  }
+  .tab-btn {
+    background: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 8px 14px;
+    font-size: 12px; font-weight: 700; font-family: 'Syne', sans-serif; color: var(--muted); cursor: pointer; white-space: nowrap;
+  }
+  .tab-btn.activo { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .content { max-width: 620px; margin: 0 auto; padding: 20px 16px 100px; }
+  .content-ancho { max-width: 900px; }
+
+  .campo { margin-bottom: 14px; }
+  .campo label { font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); display: block; margin-bottom: 6px; }
+  .campo input[type=text], .campo input[type=number], .campo select, .campo textarea {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 11px 12px; font-size: 14px; font-family: 'Inter', sans-serif; color: var(--ink); outline: none;
+  }
+  .campo input:focus, .campo select:focus, .campo textarea:focus { border-color: var(--accent); background: #fff; }
+  .campo textarea { resize: vertical; min-height: 80px; }
+
+  .segmentado { display: flex; gap: 6px; flex-wrap: wrap; }
+  .segmentado button {
+    flex: 1; min-width: 90px; padding: 12px 8px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface2); font-size: 13px; font-weight: 700; font-family: 'Syne', sans-serif; cursor: pointer; color: var(--muted);
+  }
+  .segmentado button.activo { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .tipo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tipo-btn {
+    padding: 14px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2);
+    font-size: 12px; font-weight: 600; font-family: 'Inter', sans-serif; color: var(--ink); cursor: pointer; text-align: center;
+  }
+  .tipo-btn .tipo-icon { font-size: 22px; display: block; margin-bottom: 4px; }
+  .tipo-btn.activo { background: #fdeef0; border-color: var(--accent); color: var(--accent-dark); font-weight: 700; }
+
+  .btn {
+    display: block; width: 100%; padding: 14px; border: none; border-radius: 10px; background: var(--accent);
+    color: #fff; font-size: 14px; font-weight: 700; font-family: 'Syne', sans-serif; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .btn:hover { background: var(--accent-dark); }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-secundario {
+    display: block; width: 100%; padding: 11px; border: 1px dashed var(--border); border-radius: 8px; background: transparent;
+    color: var(--muted); font-size: 12px; font-weight: 700; font-family: 'Syne', sans-serif; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .btn-secundario:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-chico {
+    padding: 8px 12px; border: 1px solid var(--border); border-radius: 7px; background: #fff;
+    font-size: 11px; font-weight: 700; font-family: 'Syne', sans-serif; cursor: pointer; color: var(--ink);
+  }
+  .btn-chico.principal { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-chico.rechazar { background: var(--surface2); color: var(--red); border-color: var(--red); }
+
+  .adjuntos-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .adjunto-tile { position: relative; width: 78px; height: 78px; border-radius: 8px; overflow: hidden; background: var(--surface2); border: 1px solid var(--border); }
+  .adjunto-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .adjunto-tile.video { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; background: #241417; font-size: 10px; gap: 4px; }
+  .adjunto-tile .quitar {
+    position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: none;
+    background: rgba(0,0,0,0.6); color: #fff; font-size: 12px; line-height: 1; cursor: pointer;
+  }
+  .adjunto-botones { display: flex; gap: 8px; }
+  .adjunto-botones .btn-secundario { flex: 1; }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0;
+    background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    box-shadow: var(--shadow); transition: all 0.25s; z-index: 300; max-width: 90vw; text-align: center; pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  .badge { display: inline-block; padding: 4px 9px; border-radius: 6px; font-size: 10px; font-weight: 700; font-family: 'Syne', sans-serif; text-transform: uppercase; letter-spacing: 0.3px; }
+  .badge.urg-baja { background: #e3f5ea; color: var(--green); }
+  .badge.urg-media { background: #fdf0dc; color: var(--amber); }
+  .badge.urg-alta { background: #fbdfe2; color: var(--red); }
+  .badge.est-pendiente-de-revision { background: #ece5f7; color: var(--purple); }
+  .badge.est-pendiente { background: #fdf0dc; color: var(--amber); }
+  .badge.est-en-proceso { background: #e1ebf9; color: var(--blue); }
+  .badge.est-resuelto { background: #e3f5ea; color: var(--green); }
+  .badge.est-rechazada { background: #fbdfe2; color: var(--red); }
+
+  .solicitud-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow); }
+  .solicitud-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .solicitud-top .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .solicitud-local { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px; }
+  .solicitud-tipo { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .solicitud-desc { font-size: 13px; margin-bottom: 6px; line-height: 1.4; }
+  .solicitud-meta { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .solicitud-origen { font-size: 10px; font-weight: 700; color: var(--accent); text-transform: uppercase; }
+  .solicitud-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+  .vacio { text-align: center; color: var(--muted); font-size: 12px; padding: 30px 10px; }
+
+  .resumen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .resumen-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; box-shadow: var(--shadow); }
+  .resumen-card .local { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 11px; margin-bottom: 6px; }
+  .resumen-card .fila { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .resumen-card .fila b { color: var(--ink); }
+  .resumen-card .fila.alerta b { color: var(--red); }
+
+  .filtros { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .filtros select { flex: 1; min-width: 110px; background: var(--surface2); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; font-size: 12px; color: var(--ink); }
+
+  .link-cerrar-sesion { font-size: 11px; color: var(--muted); text-decoration: underline; cursor: pointer; }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(36,20,23,0.6); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: #fff; border-radius: 12px; padding: 22px; max-width: 380px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-height: 90vh; overflow-y: auto; }
+  .modal.ancho { max-width: 640px; }
+  .modal h3 { font-family: 'Syne', sans-serif; font-size: 15px; margin-bottom: 6px; color: var(--accent); }
+  .modal p { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.5; }
+  .modal .cerrar-x { position: absolute; top: 14px; right: 18px; font-size: 20px; color: var(--muted); cursor: pointer; background: none; border: none; }
+  .login-error { color: var(--red); font-size: 11px; margin: -6px 0 12px; min-height: 14px; }
+  .modal-media { width: 100%; max-height: 70vh; border: none; border-radius: 8px; }
+
+  .footer-link { text-align: center; margin-top: 30px; }
+  .footer-link a { font-size: 11px; color: var(--muted); text-decoration: none; }
+  .footer-link a:hover { color: var(--accent); }
+
+  .back-btn { background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; margin-bottom: 12px; padding: 0; }
+  .back-btn:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>🔧 Mantenimiento</h1>
+    <p>Lomy — reporte edilicio</p>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn activo" id="tab-form" onclick="mostrarPantalla('form-screen')">Nueva solicitud</button>
+  <button class="tab-btn" id="tab-historial" onclick="mostrarPantalla('historial-screen')">Historial del local</button>
+</div>
+
+<!-- ============ FORMULARIO ============ -->
+<div id="form-screen" class="screen active">
+  <div class="content">
+    <div class="campo">
+      <label>¿Quién sos?</label>
+      <div class="segmentado">
+        <button class="activo" onclick="setOrigen('Líder', this)">Líder de Local</button>
+        <button onclick="setOrigen('Regente', this)">Regente</button>
+      </div>
+    </div>
+
+    <div class="campo">
+      <label>Local</label>
+      <select id="form-local" onchange="cambiarLocalForm()">
+        <option value="">Elegí un local</option>
+      </select>
+    </div>
+
+    <div class="campo">
+      <label>Tipo de problema</label>
+      <div class="tipo-grid" id="tipo-grid"></div>
+    </div>
+
+    <div class="campo">
+      <label>Urgencia</label>
+      <div class="segmentado" id="urgencia-sel">
+        <button class="activo" onclick="setUrgencia('Baja', this)">Baja</button>
+        <button onclick="setUrgencia('Media', this)">Media</button>
+        <button onclick="setUrgencia('Alta', this)">Alta</button>
+      </div>
+    </div>
+
+    <div class="campo">
+      <label>Descripción</label>
+      <textarea id="desc-problema" placeholder="Contanos qué pasó, dónde exactamente, desde cuándo..."></textarea>
+    </div>
+
+    <div class="campo">
+      <label>Tu nombre</label>
+      <input type="text" id="nombre-solicitante" placeholder="Nombre y apellido">
+    </div>
+
+    <div class="campo">
+      <label>Fotos y video</label>
+      <div class="adjuntos-grid" id="adjuntos-grid"></div>
+      <div class="adjunto-botones">
+        <button class="btn-secundario" onclick="document.getElementById('input-fotos').click()">📷 Agregar fotos</button>
+        <button class="btn-secundario" onclick="document.getElementById('input-video').click()">🎥 Video (máx. 10s)</button>
+      </div>
+      <input type="file" id="input-fotos" accept="image/*" capture="environment" multiple style="display:none;">
+      <input type="file" id="input-video" accept="video/*" capture="environment" style="display:none;">
+    </div>
+
+    <button class="btn" id="btn-enviar" onclick="enviarSolicitud()">Enviar solicitud</button>
+
+    <div class="footer-link"><a href="#" onclick="event.preventDefault(); abrirLoginDashboard();">🔒 Panel de gestión (Operaciones / Mantenimiento)</a></div>
+  </div>
+</div>
+
+<!-- ============ HISTORIAL POR LOCAL ============ -->
+<div id="historial-screen" class="screen">
+  <div class="content">
+    <div class="campo">
+      <label>Local</label>
+      <select id="historial-local" onchange="cargarHistorialLocal()">
+        <option value="">Elegí un local</option>
+      </select>
+    </div>
+    <div id="historial-lista"></div>
+  </div>
+</div>
+
+<!-- ============ DASHBOARD (Operaciones / Mantenimiento) ============ -->
+<div id="dashboard-screen" class="screen">
+  <div class="content content-ancho">
+    <button class="back-btn" onclick="mostrarPantalla('form-screen')">← Volver</button>
+    <div class="solicitud-top">
+      <h2 style="font-family:'Syne',sans-serif;font-size:17px;font-weight:800;">Panel de gestión</h2>
+      <span class="link-cerrar-sesion" onclick="cerrarSesionDashboard()">cerrar sesión</span>
+    </div>
+
+    <div class="resumen-grid" id="resumen-grid"></div>
+
+    <div class="filtros">
+      <select id="filtro-estado" onchange="renderDashboardLista()">
+        <option value="">Todos los estados</option>
+      </select>
+      <select id="filtro-local" onchange="renderDashboardLista()">
+        <option value="">Todos los locales</option>
+      </select>
+      <select id="filtro-urgencia" onchange="renderDashboardLista()">
+        <option value="">Toda urgencia</option>
+      </select>
+    </div>
+
+    <div id="dashboard-lista"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Modal login dashboard -->
+<div class="modal-overlay" id="modal-login">
+  <div class="modal">
+    <h3>🔒 Panel de gestión</h3>
+    <p>Ingresá con el usuario de Operaciones o de la empresa de Mantenimiento.</p>
+    <div class="campo">
+      <label>Usuario</label>
+      <input type="text" id="login-usuario" autocomplete="username">
+    </div>
+    <div class="campo">
+      <label>Contraseña</label>
+      <input type="password" id="login-clave" autocomplete="current-password" onkeydown="if(event.key==='Enter') intentarLogin();">
+    </div>
+    <div class="login-error" id="login-error"></div>
+    <button class="btn" onclick="intentarLogin()">Ingresar</button>
+    <button class="btn-secundario" style="margin-top:8px;" onclick="cerrarModalLogin()">Cancelar</button>
+  </div>
+</div>
+
+<!-- Modal ver adjunto (foto grande / video) -->
+<div class="modal-overlay" id="modal-media">
+  <div class="modal ancho" style="position:relative;">
+    <button class="cerrar-x" onclick="cerrarModalMedia()">✕</button>
+    <div id="modal-media-contenido"></div>
+  </div>
+</div>
+
+<script>
+/* Pegá acá la URL de tu Apps Script publicado (Code.gs), termina en /exec. */
+const API_URL = "https://script.google.com/macros/s/AKfycbyiwHmTeO7ng26Ubp5_K_3Ng62YpmQwMyN9e9d8wy0UKxdijFRn9lQPSz4on8Cev1EK/exec";
+
+const LOCALES = ["Brasilia", "Mall", "Villamorra", "Sol", "Luque", "Foodhouse", "1811", "Lambare", "Producción Central"];
+
+const TIPOS_PROBLEMA = [
+  { valor: "Eléctrico", icon: "⚡" },
+  { valor: "Plomería/Sanitarios", icon: "🚿" },
+  { valor: "Refrigeración/Equipos de frío", icon: "❄️" },
+  { valor: "Aire Acondicionado", icon: "🌬️" },
+  { valor: "Estructural", icon: "🏚️" },
+  { valor: "Otro", icon: "🔧" },
+];
+
+const ESTADOS = ["Pendiente de revisión", "Pendiente", "En proceso", "Resuelto", "Rechazada"];
+const URGENCIAS = ["Baja", "Media", "Alta"];
+
+const VIDEO_MAX_SEGUNDOS = 10.5;
+const VIDEO_MAX_MB = 15;
+const VIDEO_MAX_COUNT = 2;
+
+let state = {
+  pantalla: 'form-screen',
+  origen: 'Líder',
+  local: '',
+  tipoProblema: '',
+  urgencia: 'Baja',
+  fotos: [],  // { nombre, mimeType, base64 }
+  videos: [], // { nombre, mimeType, base64, duracion }
+  dashToken: null,
+  dashRol: null,
+  dashSolicitudes: [],
+};
+
+/* ---------------- INIT ---------------- */
+function init() {
+  state.dashToken = sessionStorage.getItem('mant_token') || null;
+  state.dashRol = sessionStorage.getItem('mant_rol') || null;
+
+  ['form-local', 'historial-local'].forEach(id => {
+    const sel = document.getElementById(id);
+    LOCALES.forEach(l => {
+      const opt = document.createElement('option');
+      opt.value = l; opt.textContent = l;
+      sel.appendChild(opt);
+    });
+  });
+
+  const filtroEstado = document.getElementById('filtro-estado');
+  ESTADOS.forEach(es => {
+    const opt = document.createElement('option'); opt.value = es; opt.textContent = es;
+    filtroEstado.appendChild(opt);
+  });
+  const filtroLocal = document.getElementById('filtro-local');
+  LOCALES.forEach(l => {
+    const opt = document.createElement('option'); opt.value = l; opt.textContent = l;
+    filtroLocal.appendChild(opt);
+  });
+  const filtroUrgencia = document.getElementById('filtro-urgencia');
+  URGENCIAS.forEach(u => {
+    const opt = document.createElement('option'); opt.value = u; opt.textContent = u;
+    filtroUrgencia.appendChild(opt);
+  });
+
+  renderTipoGrid();
+  renderAdjuntos();
+
+  document.getElementById('input-fotos').addEventListener('change', onSeleccionarFotos);
+  document.getElementById('input-video').addEventListener('change', onSeleccionarVideo);
+}
+
+function mostrarPantalla(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  state.pantalla = id;
+  document.getElementById('tab-form').classList.toggle('activo', id === 'form-screen');
+  document.getElementById('tab-historial').classList.toggle('activo', id === 'historial-screen');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function claseCss_(texto) {
+  return String(texto).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+}
+
+/* ---------------- FORMULARIO ---------------- */
+function setOrigen(o, btn) {
+  state.origen = o;
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('activo'));
+  btn.classList.add('activo');
+}
+
+function cambiarLocalForm() {
+  state.local = document.getElementById('form-local').value;
+}
+
+function renderTipoGrid() {
+  const cont = document.getElementById('tipo-grid');
+  cont.innerHTML = TIPOS_PROBLEMA.map(t => `
+    <div class="tipo-btn" onclick="setTipoProblema('${t.valor.replace(/'/g, "\\'")}', this)">
+      <span class="tipo-icon">${t.icon}</span>${t.valor}
+    </div>
+  `).join('');
+}
+
+function setTipoProblema(valor, el) {
+  state.tipoProblema = valor;
+  el.parentElement.querySelectorAll('.tipo-btn').forEach(b => b.classList.remove('activo'));
+  el.classList.add('activo');
+}
+
+function setUrgencia(u, btn) {
+  state.urgencia = u;
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('activo'));
+  btn.classList.add('activo');
+}
+
+/* ---------------- ADJUNTOS: FOTOS ---------------- */
+function comprimirImagen_(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1600;
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+        resolve({ base64: dataUrl.split(',')[1], mimeType: 'image/jpeg', previewUrl: dataUrl });
+      };
+      img.onerror = () => reject(new Error('No se pudo leer la imagen'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('No se pudo leer el archivo'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function onSeleccionarFotos(e) {
+  const files = Array.from(e.target.files);
+  for (const file of files) {
+    try {
+      const { base64, mimeType, previewUrl } = await comprimirImagen_(file);
+      state.fotos.push({ nombre: file.name, mimeType, base64, previewUrl });
+    } catch (err) {
+      showToast('No se pudo procesar una foto');
+    }
+  }
+  renderAdjuntos();
+  e.target.value = '';
+}
+
+function quitarFoto(idx) {
+  state.fotos.splice(idx, 1);
+  renderAdjuntos();
+}
+
+/* ---------------- ADJUNTOS: VIDEO ---------------- */
+function validarYLeerVideo_(file) {
+  return new Promise((resolve, reject) => {
+    if (file.size > VIDEO_MAX_MB * 1024 * 1024) {
+      reject(new Error(`El video pesa ${(file.size / 1024 / 1024).toFixed(1)}MB, el máximo es ${VIDEO_MAX_MB}MB. Grabá de nuevo en menor calidad.`));
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const videoEl = document.createElement('video');
+    videoEl.preload = 'metadata';
+    videoEl.onloadedmetadata = () => {
+      const duracion = videoEl.duration;
+      URL.revokeObjectURL(url);
+      if (duracion > VIDEO_MAX_SEGUNDOS) {
+        reject(new Error(`El video dura ${Math.round(duracion)}s, el máximo es 10s. Grabá un clip más corto.`));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => resolve({ base64: ev.target.result.split(',')[1], mimeType: file.type || 'video/mp4', duracion });
+      reader.onerror = () => reject(new Error('No se pudo leer el video'));
+      reader.readAsDataURL(file);
+    };
+    videoEl.onerror = () => reject(new Error('No se pudo leer el video'));
+    videoEl.src = url;
+  });
+}
+
+async function onSeleccionarVideo(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (state.videos.length >= VIDEO_MAX_COUNT) {
+    showToast(`Máximo ${VIDEO_MAX_COUNT} videos por solicitud`);
+    e.target.value = '';
+    return;
+  }
+  try {
+    const { base64, mimeType, duracion } = await validarYLeerVideo_(file);
+    state.videos.push({ nombre: file.name, mimeType, base64, duracion });
+    renderAdjuntos();
+  } catch (err) {
+    showToast(err.message);
+  }
+  e.target.value = '';
+}
+
+function quitarVideo(idx) {
+  state.videos.splice(idx, 1);
+  renderAdjuntos();
+}
+
+function renderAdjuntos() {
+  const cont = document.getElementById('adjuntos-grid');
+  let html = '';
+  state.fotos.forEach((f, i) => {
+    html += `<div class="adjunto-tile"><img src="${f.previewUrl}"><button class="quitar" onclick="quitarFoto(${i})">✕</button></div>`;
+  });
+  state.videos.forEach((v, i) => {
+    html += `<div class="adjunto-tile video">🎥<br>${v.duracion.toFixed(0)}s<button class="quitar" onclick="quitarVideo(${i})">✕</button></div>`;
+  });
+  cont.innerHTML = html;
+}
+
+/* ---------------- ENVIAR SOLICITUD ---------------- */
+function pad2_(n) { return String(n).padStart(2, '0'); }
+
+function generarId_(local) {
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${pad2_(d.getMonth() + 1)}${pad2_(d.getDate())}${pad2_(d.getHours())}${pad2_(d.getMinutes())}${pad2_(d.getSeconds())}`;
+  const rand = Math.random().toString(36).slice(2, 6);
+  return `${String(local).replace(/\s+/g, '')}-${stamp}-${rand}`;
+}
+
+function limpiarFormulario() {
+  state.fotos = []; state.videos = [];
+  document.getElementById('desc-problema').value = '';
+  document.getElementById('nombre-solicitante').value = '';
+  renderAdjuntos();
+}
+
+async function enviarSolicitud() {
+  if (!state.local) { showToast('Elegí un local'); return; }
+  if (!state.tipoProblema) { showToast('Elegí el tipo de problema'); return; }
+  const descripcion = document.getElementById('desc-problema').value.trim();
+  const solicitante = document.getElementById('nombre-solicitante').value.trim();
+  if (!descripcion) { showToast('Escribí una descripción'); return; }
+  if (!solicitante) { showToast('Escribí tu nombre'); return; }
+  if (!API_URL) { showToast('Falta configurar el backend'); return; }
+
+  const btn = document.getElementById('btn-enviar');
+  btn.disabled = true; btn.textContent = 'Enviando...';
+
+  const id = generarId_(state.local);
+  const fechaHora = new Date().toISOString();
+  const archivos = [
+    ...state.fotos.map(f => ({ nombre: f.nombre, mimeType: f.mimeType, base64: f.base64, tipo: 'foto' })),
+    ...state.videos.map(v => ({ nombre: v.nombre, mimeType: v.mimeType, base64: v.base64, tipo: 'video' })),
+  ];
+
+  const payload = {
+    action: 'crearSolicitud', id, fechaHora, local: state.local, tipoProblema: state.tipoProblema,
+    urgencia: state.urgencia, descripcion, solicitante, origen: state.origen, archivos,
+  };
+
+  try {
+    await fetch(API_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
+    showToast(state.origen === 'Regente' ? 'Solicitud enviada — Operaciones la va a revisar' : 'Solicitud enviada — se avisó a mantenimiento ✓');
+    limpiarFormulario();
+  } catch (err) {
+    showToast('No se pudo enviar — revisá tu conexión');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Enviar solicitud';
+  }
+}
+
+/* ---------------- HISTORIAL POR LOCAL ---------------- */
+async function cargarHistorialLocal() {
+  const local = document.getElementById('historial-local').value;
+  const cont = document.getElementById('historial-lista');
+  if (!local) { cont.innerHTML = '<div class="vacio">Elegí un local para ver su historial</div>'; return; }
+  if (!API_URL) { cont.innerHTML = '<div class="vacio">Backend no configurado</div>'; return; }
+  cont.innerHTML = '<div class="vacio">Cargando…</div>';
+  try {
+    const r = await fetch(`${API_URL}?action=historialLocal&local=${encodeURIComponent(local)}`);
+    const res = await r.json();
+    const solicitudes = res.solicitudes || [];
+    if (solicitudes.length === 0) { cont.innerHTML = '<div class="vacio">Sin solicitudes registradas todavía</div>'; return; }
+    cont.innerHTML = solicitudes.map(s => tarjetaSolicitud_(s, false)).join('');
+  } catch (err) {
+    cont.innerHTML = '<div class="vacio">No se pudo cargar el historial</div>';
+  }
+}
+
+function tarjetaSolicitud_(s, mostrarAcciones) {
+  const fecha = new Date(s.fechaHora);
+  const fechaTexto = isNaN(fecha) ? s.fechaHora : `${pad2_(fecha.getDate())}/${pad2_(fecha.getMonth() + 1)}/${fecha.getFullYear()} ${pad2_(fecha.getHours())}:${pad2_(fecha.getMinutes())}`;
+  const adjuntosHtml = (s.archivos || []).map((a, i) => {
+    if (a.tipo === 'video') {
+      return `<div class="adjunto-tile video" style="cursor:pointer;" onclick='abrirModalMedia(${JSON.stringify(a)})'>▶️<br>Video</div>`;
+    }
+    return `<div class="adjunto-tile" style="cursor:pointer;" onclick='abrirModalMedia(${JSON.stringify(a)})'><img src="https://lh3.googleusercontent.com/d/${a.id}=w200" loading="lazy"></div>`;
+  }).join('');
+
+  const accionesHtml = mostrarAcciones ? botonesAccion_(s) : '';
+
+  return `
+    <div class="solicitud-card">
+      <div class="solicitud-top">
+        <span class="solicitud-local">${s.local}</span>
+        <div class="badges">
+          <span class="badge urg-${claseCss_(s.urgencia)}">${s.urgencia}</span>
+          <span class="badge est-${claseCss_(s.estado)}">${s.estado}</span>
+        </div>
+      </div>
+      <div class="solicitud-tipo">${s.tipoProblema} ${s.origen === 'Regente' ? '· <span class="solicitud-origen">Origen: Regente</span>' : ''}</div>
+      <div class="solicitud-desc">${escaparHtml_(s.descripcion)}</div>
+      <div class="solicitud-meta">${fechaTexto} · ${s.solicitante || '—'}${s.linkCarpeta ? ` · <a href="${s.linkCarpeta}" target="_blank" rel="noopener">Ver carpeta en Drive</a>` : ''}</div>
+      ${adjuntosHtml ? `<div class="adjuntos-grid">${adjuntosHtml}</div>` : ''}
+      ${accionesHtml}
+    </div>`;
+}
+
+function escaparHtml_(t) {
+  const div = document.createElement('div');
+  div.textContent = t || '';
+  return div.innerHTML;
+}
+
+function abrirModalMedia(archivo) {
+  const cont = document.getElementById('modal-media-contenido');
+  if (archivo.tipo === 'video') {
+    cont.innerHTML = `<iframe class="modal-media" src="https://drive.google.com/file/d/${archivo.id}/preview" allow="autoplay"></iframe>`;
+  } else {
+    cont.innerHTML = `<img class="modal-media" src="https://lh3.googleusercontent.com/d/${archivo.id}=w1200">`;
+  }
+  document.getElementById('modal-media').classList.add('show');
+}
+
+function cerrarModalMedia() {
+  document.getElementById('modal-media').classList.remove('show');
+  document.getElementById('modal-media-contenido').innerHTML = '';
+}
+
+/* ---------------- LOGIN DASHBOARD ---------------- */
+function abrirLoginDashboard() {
+  if (state.dashToken) { abrirDashboard(); return; }
+  document.getElementById('login-usuario').value = '';
+  document.getElementById('login-clave').value = '';
+  document.getElementById('login-error').textContent = '';
+  document.getElementById('modal-login').classList.add('show');
+}
+
+function cerrarModalLogin() {
+  document.getElementById('modal-login').classList.remove('show');
+}
+
+async function intentarLogin() {
+  const usuario = document.getElementById('login-usuario').value.trim();
+  const clave = document.getElementById('login-clave').value;
+  const errorEl = document.getElementById('login-error');
+  errorEl.textContent = '';
+  if (!usuario || !clave) { errorEl.textContent = 'Completá usuario y contraseña'; return; }
+  if (!API_URL) { errorEl.textContent = 'Backend no configurado'; return; }
+  try {
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'login', usuario, clave }) });
+    const res = await r.json();
+    if (res.ok && res.token) {
+      state.dashToken = res.token; state.dashRol = res.rol;
+      sessionStorage.setItem('mant_token', res.token);
+      sessionStorage.setItem('mant_rol', res.rol);
+      cerrarModalLogin();
+      abrirDashboard();
+    } else {
+      errorEl.textContent = 'Usuario o contraseña incorrectos';
+    }
+  } catch (err) {
+    errorEl.textContent = 'No se pudo conectar: ' + err.message;
+  }
+}
+
+function cerrarSesionDashboard() {
+  state.dashToken = null; state.dashRol = null;
+  sessionStorage.removeItem('mant_token');
+  sessionStorage.removeItem('mant_rol');
+  mostrarPantalla('form-screen');
+  showToast('Sesión cerrada');
+}
+
+/* ---------------- DASHBOARD ---------------- */
+async function abrirDashboard() {
+  mostrarPantalla('dashboard-screen');
+  const resumenEl = document.getElementById('resumen-grid');
+  const listaEl = document.getElementById('dashboard-lista');
+  resumenEl.innerHTML = '';
+  listaEl.innerHTML = '<div class="vacio">Cargando…</div>';
+
+  if (!API_URL) { listaEl.innerHTML = '<div class="vacio">Backend no configurado</div>'; return; }
+
+  try {
+    const r = await fetch(`${API_URL}?action=dashboard&token=${encodeURIComponent(state.dashToken)}`);
+    const res = await r.json();
+    if (res.requiereLogin) {
+      state.dashToken = null; state.dashRol = null;
+      sessionStorage.removeItem('mant_token'); sessionStorage.removeItem('mant_rol');
+      showToast('La sesión expiró, iniciá sesión de nuevo');
+      abrirLoginDashboard();
+      return;
+    }
+    state.dashSolicitudes = res.solicitudes || [];
+    renderResumen_(res.resumenPorLocal || {});
+    renderDashboardLista();
+  } catch (err) {
+    listaEl.innerHTML = `<div class="vacio">No se pudo cargar: ${err.message}</div>`;
+  }
+}
+
+function renderResumen_(resumen) {
+  const el = document.getElementById('resumen-grid');
+  el.innerHTML = LOCALES.map(local => {
+    const r = resumen[local] || { pendientes: 0, enProceso: 0, pendienteRevision: 0 };
+    return `
+      <div class="resumen-card">
+        <div class="local">${local}</div>
+        <div class="fila ${r.pendientes > 0 ? 'alerta' : ''}"><span>Pendientes</span><b>${r.pendientes}</b></div>
+        <div class="fila"><span>En proceso</span><b>${r.enProceso}</b></div>
+        ${r.pendienteRevision > 0 ? `<div class="fila alerta"><span>Por aprobar</span><b>${r.pendienteRevision}</b></div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function renderDashboardLista() {
+  const filtroEstado = document.getElementById('filtro-estado').value;
+  const filtroLocal = document.getElementById('filtro-local').value;
+  const filtroUrgencia = document.getElementById('filtro-urgencia').value;
+
+  let lista = state.dashSolicitudes.slice();
+  if (filtroEstado) lista = lista.filter(s => s.estado === filtroEstado);
+  if (filtroLocal) lista = lista.filter(s => s.local === filtroLocal);
+  if (filtroUrgencia) lista = lista.filter(s => s.urgencia === filtroUrgencia);
+
+  const cont = document.getElementById('dashboard-lista');
+  if (lista.length === 0) { cont.innerHTML = '<div class="vacio">No hay solicitudes con estos filtros</div>'; return; }
+  cont.innerHTML = lista.map(s => tarjetaSolicitud_(s, true)).join('');
+}
+
+function botonesAccion_(s) {
+  const rol = state.dashRol;
+  const botones = [];
+  if (rol === 'operaciones' && s.estado === 'Pendiente de revisión') {
+    botones.push(`<button class="btn-chico principal" onclick="cambiarEstado('${s.id}','Pendiente')">Aprobar</button>`);
+    botones.push(`<button class="btn-chico rechazar" onclick="cambiarEstado('${s.id}','Rechazada')">Rechazar</button>`);
+  }
+  if (s.estado === 'Pendiente') {
+    botones.push(`<button class="btn-chico principal" onclick="cambiarEstado('${s.id}','En proceso')">Marcar en proceso</button>`);
+  }
+  if (s.estado === 'En proceso') {
+    botones.push(`<button class="btn-chico principal" onclick="cambiarEstado('${s.id}','Resuelto')">Marcar resuelto</button>`);
+  }
+  if (botones.length === 0) return '';
+  return `<div class="solicitud-acciones">${botones.join('')}</div>`;
+}
+
+async function cambiarEstado(id, nuevoEstado) {
+  if (!API_URL) { showToast('Falta configurar el backend'); return; }
+  try {
+    const r = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'actualizarEstado', token: state.dashToken, id, nuevoEstado }),
+    });
+    const res = await r.json();
+    if (res.requiereLogin) {
+      state.dashToken = null; state.dashRol = null;
+      sessionStorage.removeItem('mant_token'); sessionStorage.removeItem('mant_rol');
+      showToast('La sesión expiró, iniciá sesión de nuevo');
+      abrirLoginDashboard();
+      return;
+    }
+    if (!res.ok) { showToast(res.error || 'No se pudo actualizar'); return; }
+    showToast('Estado actualizado ✓');
+    abrirDashboard();
+  } catch (err) {
+    showToast('No se pudo actualizar: ' + err.message);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
